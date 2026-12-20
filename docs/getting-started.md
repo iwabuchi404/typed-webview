@@ -13,18 +13,16 @@ registration + generated TypeScript client. It mirrors
 
 ## 1. Install
 
+Install the [official opam package](https://opam.ocaml.org/packages/typed-webview/) in an OCaml 5.4 or later switch.
+
 ```bash
-git clone --recurse-submodules https://github.com/iwabuchi404/typed-webview.git
-cd typed-webview
-opam switch create . 5.4.1
-opam pin add typed-webview .
+opam update
 opam install typed-webview
 ```
 
-The plain `git+https` pin does not fetch the `vendor/webview` submodule —
-use the local-path pin above.
+### Optional archive installation
 
-Or install from a release archive (no git checkout needed; verified on
+You can also install from a release archive (no git checkout needed; verified on
 Windows + Linux with OCaml 5.4.1). The tarball extracts to a directory
 with the same name as the archive minus `.tar.gz` — substitute the
 archive you downloaded:
@@ -240,7 +238,7 @@ Two details verified against a real external app:
   are minted on the JS side and passed through, but JS-side events are
   not recorded.
 - Linux backend initial public contract: one live Window at a time, create on the initial thread.
-- macOS arm64 is **Experimental** in v0.1.0 — launch/response/close verified
+- macOS arm64 is **Experimental** — launch/response/close verified
   in-repo only; archive install and external-app runs are unverified, and
   WebView reference retention after a native close is uninvestigated.
   Windows x86_64 and Ubuntu are the verified platforms.

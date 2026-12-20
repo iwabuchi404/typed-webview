@@ -1,53 +1,60 @@
 # TypedWebView
 
+[![opam](https://img.shields.io/badge/opam-typed--webview-blue.svg)](https://opam.ocaml.org/packages/typed-webview/)
+
 [日本語版 README](README.ja.md)
 
-An OCaml application runtime for desktop WebView UIs — typed commands,
-structured errors, cooperative cancellation, and a single trace spanning
-JavaScript → OCaml → workers.
+TypedWebView is an OCaml library for building cross-platform desktop apps
+with each operating system's native WebView.
 
-> **Renamed:** this project was `ocaml-webui` through `v0.1.0`; from
-> `v0.1.1` the repository, opam package, Dune libraries
-> (`typed-webview.*`), and CLI (`typed-webview.command-gen`) use the new
-> name. OCaml module names (`Webui_*`), the JS bridge global, protocol
-> v1, and wire formats are unchanged. See
-> [migration](#migrating-from-ocaml-webui).
->
-> **[v0.1.0](https://github.com/iwabuchi404/typed-webview/releases/tag/v0.1.0)** is available as a source release (under the old name).
-> Start with the [typed command guide](docs/getting-started.md).
-> APIs may change during 0.x.
+It supports Windows and Linux (Ubuntu), with experimental support for macOS
+(arm64). Build the interface with HTML, CSS, and JavaScript or TypeScript,
+and write the application logic in OCaml.
 
-## What it is
+## Connect the UI to OCaml with typed commands
 
-You define Commands once — in a restricted-OCaml-syntax declaration
-file (`commands.ml`), which is the recommended input for new apps — and
-`typed-webview.command-gen` generates both sides of the bridge:
+For example, a button click can call an OCaml handler and display its result.
+Define the command name and its input, output, and error types once in
+`commands.ml`. Then `typed-webview.command-gen` generates code for both sides.
 
-- OCaml: a `handlers` record (missing a handler is a **compile error**),
-  codecs, and the registration list.
-- TypeScript: typed `CommandDescriptor`s.
-- A canonical JS client (`--emit-client`) implementing protocol v1 with
-  `invokeCommand`, `cancelCommand`, `ProtocolError`, and `ApplicationError`.
+- On the OCaml side, it generates handler signatures, codecs, and the
+  registration list. Missing handlers are caught at compile time.
+- On the TypeScript side, it generates typed command descriptors and a client
+  for invoking and cancelling commands.
 
-One `traceId`/`requestId` follows each call through the JS invoke, OCaml
-handler, worker domains, and external processes — one unified trace, not
-per-layer logs.
+A shared trace ID lets you follow a call from the UI through the OCaml
+handler to an external worker.
 
-## Quickstart
+## Install
+
+Use an OCaml 5.4 or later switch to install the [official opam package](https://opam.ocaml.org/packages/typed-webview/).
+
+```bash
+opam update
+opam install typed-webview
+```
+
+The library installation requires no Git checkout or Node.js. Check the
+[native prerequisites](#prerequisites), then follow the [typed command guide](docs/getting-started.md)
+to use TypedWebView in your own app.
+
+Upgrading from `ocaml-webui`? See the [migration guide](#migrating-from-ocaml-webui).
+
+## Try the demo
+
+The repository includes the `typed-hello` example. Use Git, Node.js and npm
+to build it from source in a separate local switch.
 
 ```bash
 git clone --recurse-submodules https://github.com/iwabuchi404/typed-webview.git
 cd typed-webview
 opam switch create . 5.4.1
-opam install . --deps-only   # or pin per below
-cd examples/typed-hello/web && npm ci && cd ../..
+opam install . --deps-only
+npm ci --prefix examples/typed-hello/web
 opam exec -- dune exec examples/typed-hello/bin/main.exe
 ```
 
-`--recurse-submodules` is required — `vendor/webview` is a submodule and
-the build fails without it. On Windows, check the prerequisites in
-[Platform support](#platform-support) first (WebView2 runtime, MinGW-w64
-C++ toolchain).
+Cloning with `--recurse-submodules` includes the required `vendor/webview` headers.
 
 `examples/typed-hello` demonstrates the full intended path:
 
@@ -61,13 +68,7 @@ C++ toolchain).
 — a hand-built protocol v1 envelope calling a passthrough codec. Read it
 to see the wire shape; don't copy it for real apps.
 
-To consume as a library, see [docs/getting-started.md](docs/getting-started.md).
-New apps should use `commands.ml` declarations — see
-[docs/getting-started.md](docs/getting-started.md). The JSON manifest
-remains as the underlying intermediate form
-([docs/commands-manifest.md](docs/commands-manifest.md)).
-All other docs: [docs/README.md](docs/README.md) (index of current
-reference vs. plan/history documents).
+[Documentation index](docs/README.md) · [Command manifest](docs/commands-manifest.md)
 
 ## Platform support
 
@@ -82,7 +83,7 @@ The Linux and macOS restriction — one live window at a time and creation on
 the process initial thread — is frozen as the initial public contract.
 Sequential create/destroy after an explicit destroy is supported.
 
-macOS is marked **Experimental** for v0.1.0: in-repo verification covered
+macOS is marked **Experimental**: in-repo verification covered
 launch, response, and close, but the distribution-archive install, the
 external-app run, and the investigation of possible WebView reference
 retention / delayed callbacks after a native close have not been performed.
@@ -142,31 +143,20 @@ examples/     user-facing samples (minimal, typed-hello)
 docs/         design docs and references
 ```
 
-## Installing with opam (git pin)
+## Optional development pin
 
-> **Important:** `opam pin add <pkg> git+https://...` does **not** initialize
-> git submodules. `vendor/webview` (upstream headers required by the C++
-> stubs) is a submodule, so a plain URL pin fails to build. Clone with
-> `--recurse-submodules` and pin the local path instead — this is the
-> recommended flow for early adopters.
+From the root of the recursive clone above, pin the checkout in your development switch.
 
 ```bash
-git clone --recurse-submodules https://github.com/iwabuchi404/typed-webview.git
-cd typed-webview
-opam switch create . 5.4.1
 opam pin add typed-webview .
-opam install typed-webview
 ```
-
-Consumers of only the OCaml libraries do not need node; the esbuild path is
-required only to build `examples/typed-hello` and the TS probes.
 
 ## Prerequisites
 
 ### Windows
 
 - Windows 10 or 11 with the WebView2 runtime
-- opam 2.5 or later, project-local OCaml 5.4.1 switch
+- opam 2.5 or later and an OCaml 5.4 or later switch
 - dune and the matching MinGW-w64 C++ toolchain
   (`opam install dune yojson conf-c++ conf-mingw-w64-g++-x86_64`)
 
@@ -277,12 +267,13 @@ code needs no edits**. What changes is only build wiring:
 + (run typed-webview.command-gen --decl commands.ml --atd app.atd ...)
 ```
 
-If you pinned the old package, switch pins in a separate switch (both
-packages expose the same OCaml module names, so they cannot coexist):
+Both packages expose the same OCaml modules. To keep the old version,
+[install in another switch](#install). To replace an old pin in the current switch, run:
 
 ```bash
 opam remove ocaml-webui
-opam pin add typed-webview git+https://github.com/iwabuchi404/typed-webview#v0.1.1
+opam pin remove ocaml-webui --no-action
+opam update
 opam install typed-webview
 ```
 

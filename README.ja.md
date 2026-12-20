@@ -1,51 +1,54 @@
 # TypedWebView
 
-デスクトップWebView UIのためのOCamlアプリケーションランタイム — 型付き
-Command、構造化エラー、協調キャンセル、そして JavaScript → OCaml →
-Worker をまたぐ単一トレース。
+[![opam](https://img.shields.io/badge/opam-typed--webview-blue.svg)](https://opam.ocaml.org/packages/typed-webview/)
 
-> **改名:** このプロジェクトは `v0.1.0` まで `ocaml-webui` でした。`v0.1.1` から
-> リポジトリ・opam パッケージ・Dune ライブラリ（`typed-webview.*`）・
-> CLI（`typed-webview.command-gen`）は新しい名前を使います。
-> OCaml モジュール名（`Webui_*`）、JS bridge global、protocol v1、
-> wire形式は不変です。[移行](#ocaml-webui-からの移行)を参照。
->
-> **[v0.1.0](https://github.com/iwabuchi404/typed-webview/releases/tag/v0.1.0)** のソースアーカイブを公開しています（旧名の下で）。
-> 初めて使う方は[型付きCommandの導入ガイド](docs/getting-started.ja.md)をご覧ください。
-> 0.x 系では API が変更される可能性があります。
+TypedWebView は、各 OS のネイティブ WebView を使って、OCaml で
+クロスプラットフォームのデスクトップアプリを作るためのライブラリです。
 
-## これは何か
+Windows と Linux（Ubuntu）に対応し、macOS（arm64）も実験的にサポートしています。
+画面は HTML・CSS・JavaScript または TypeScript で作り、アプリの処理は OCaml で書けます。
 
-Commandを一度だけ定義します — 制限OCaml構文の宣言ファイル
-（`commands.ml`。新規アプリはこれが推奨入力）— `typed-webview.command-gen`
-がbridgeの両側を生成します：
+## 型付き Command で画面と OCaml をつなぐ
 
-- OCaml: `handlers` record（handler欠落は**コンパイルエラー**）、codec、
-  登録リスト。
-- TypeScript: 型付き `CommandDescriptor`。
-- canonical JS client（`--emit-client`）— protocol v1 を実装する
-  `invokeCommand` / `cancelCommand` / `ProtocolError` /
-  `ApplicationError`。
+たとえば、画面のボタンを押して OCaml の処理を呼び出し、その結果を画面に表示できます。
+呼び出す処理の名前と入力・出力・エラーの型を `commands.ml` に一度定義すると、
+`typed-webview.command-gen` が両側の通信コードを生成します。
 
-`traceId` / `requestId` が1つ、JSのinvokeからOCaml handler、worker
-domain、外部プロセスまで追従します — 層ごとのログではなく、一本の
-統一トレースです。
+- OCaml 側では、ハンドラーの型、データの変換処理、登録リストを生成します。
+  ハンドラーの登録漏れはコンパイル時に検出できます。
+- TypeScript 側では、型付きのコマンド定義と、呼び出しやキャンセルに使うクライアントを生成します。
 
-## クイックスタート
+共通のトレース ID を使って、画面からの呼び出しを OCaml のハンドラーや外部 Worker まで追跡できます。
+
+## インストール
+
+OCaml 5.4 以降の switch で、[公式opamパッケージ](https://opam.ocaml.org/packages/typed-webview/)をインストールします。
+
+```bash
+opam update
+opam install typed-webview
+```
+
+ライブラリの導入に Git や Node.js は不要です。[OS 別の前提環境](#前提環境)を確認してください。
+自分のアプリで使うには、[型付き Command の導入ガイド](docs/getting-started.ja.md)へ進んでください。
+
+旧名 `ocaml-webui` を使っていた方は[移行手順](#ocaml-webui-からの移行)をご覧ください。
+
+## サンプルを試す
+
+`typed-hello` はリポジトリに含まれています。Git、Node.js、npm を用意し、
+サンプル用の switch でソースからビルドします。
 
 ```bash
 git clone --recurse-submodules https://github.com/iwabuchi404/typed-webview.git
 cd typed-webview
 opam switch create . 5.4.1
-opam install . --deps-only   # または下記のpin手順
-cd examples/typed-hello/web && npm ci && cd ../..
+opam install . --deps-only
+npm ci --prefix examples/typed-hello/web
 opam exec -- dune exec examples/typed-hello/bin/main.exe
 ```
 
-`--recurse-submodules` は必須 — `vendor/webview` はsubmoduleであり、
-無しではビルドに失敗します。Windowsでは先に
-[プラットフォーム](#プラットフォーム) の前提環境を確認してください
-（WebView2 runtime、MinGW-w64 C++ toolchain）。
+ソースからのビルドには `vendor/webview` が必要なので、clone 時に `--recurse-submodules` を指定します。
 
 `examples/typed-hello` は想定する経路全体を実演します：
 
@@ -59,16 +62,7 @@ opam exec -- dune exec examples/typed-hello/bin/main.exe
 手組みの protocol v1 envelope が passthrough codec を呼びます。wireの
 素形を見るためのもので、実アプリのコピー元にはしません。
 
-ライブラリとして使う手順: [docs/getting-started.ja.md](docs/getting-started.ja.md)
-新規アプリは `commands.ml` 宣言を使ってください —
-[docs/getting-started.ja.md](docs/getting-started.ja.md)。JSON
-manifestは中間表現として残っています
-（[docs/commands-manifest.ja.md](docs/commands-manifest.ja.md)）。
-その他のdocsは [docs/README.ja.md](docs/README.ja.md)（現行
-リファレンス vs 計画・履歴資料の索引）参照。
-English docs: [README.md](README.md) /
-[docs/getting-started.md](docs/getting-started.md) /
-[docs/commands-manifest.md](docs/commands-manifest.md)
+[ドキュメント一覧](docs/README.ja.md) · [English README](README.md)
 
 ## プラットフォーム
 
@@ -82,7 +76,7 @@ English docs: [README.md](README.md) /
 LinuxとmacOSの「同時Windowは1つ、プロセス初期スレッド上でcreate」は初期公開契約として
 freeze済みです。明示destroy後の順次create/destroyは利用できます。
 
-v0.1.0ではmacOSを **Experimental** とします。リポジトリ内検証では起動・応答・
+macOS は **Experimental** です。リポジトリ内検証では起動・応答・
 終了を確認済みですが、配布アーカイブからの導入、外部アプリでの実行、
 native close後のWebView参照残留・遅延callbackの調査は未実施です。
 検証済みの公開区分はWindows x86_64とUbuntuです。
@@ -140,31 +134,20 @@ examples/     利用者向けサンプル（minimal, typed-hello）
 docs/         設計資料・リファレンス
 ```
 
-## opamでのインストール（git pin）
+## 開発版を使う場合のみ
 
-> **重要:** `opam pin add <pkg> git+https://...` は git submodule を初期化
-> しません。`vendor/webview`（C++ stubsが必要とする上流ヘッダ）は
-> submoduleなので、素のURL pinはビルドに失敗します。下記の通り
-> `--recurse-submodules` でcloneしてローカルパスをpinしてください —
-> early adopter向けの推奨手順です。
+上の手順で clone したリポジトリのルートから、開発版を使いたい switch に pin します。
 
 ```bash
-git clone --recurse-submodules https://github.com/iwabuchi404/typed-webview.git
-cd typed-webview
-opam switch create . 5.4.1
 opam pin add typed-webview .
-opam install typed-webview
 ```
-
-OCamlライブラリのみ使う場合はnode不要。esbuild経路が必要なのは
-`examples/typed-hello` と TS probe のビルド時だけです。
 
 ## 前提環境
 
 ### Windows
 
 - WebView2 runtime 入りの Windows 10 / 11
-- opam 2.5以降、プロジェクトローカル OCaml 5.4.1 switch
+- opam 2.5 以降、OCaml 5.4 以降の switch
 - dune と対応する MinGW-w64 C++ toolchain
   （`opam install dune yojson conf-c++ conf-mingw-w64-g++-x86_64`）
 
@@ -273,12 +256,13 @@ Command名/payload、traceイベント形式 — handlerとUIの**ソースは
 + (run typed-webview.command-gen --decl commands.ml --atd app.atd ...)
 ```
 
-旧パッケージをpinしている場合は別switchで切り替えてください
-（同名のOCamlモジュールを公開するため共存できません）:
+旧版と新版は同名の OCaml モジュールを提供します。旧版を残す場合は別の switch で
+[公式版をインストール](#インストール)してください。同じ switch で旧版の pin から移行する場合は次を実行します。
 
 ```bash
 opam remove ocaml-webui
-opam pin add typed-webview git+https://github.com/iwabuchi404/typed-webview#v0.1.1
+opam pin remove ocaml-webui --no-action
+opam update
 opam install typed-webview
 ```
 

@@ -12,18 +12,16 @@
 
 ## 1. インストール
 
+OCaml 5.4 以降の switch で [公式opamパッケージ](https://opam.ocaml.org/packages/typed-webview/)を導入します。
+
 ```bash
-git clone --recurse-submodules https://github.com/iwabuchi404/typed-webview.git
-cd typed-webview
-opam switch create . 5.4.1
-opam pin add typed-webview .
+opam update
 opam install typed-webview
 ```
 
-素の `git+https` pin では `vendor/webview` submodule が取れません —
-上記のlocal-path pinを使ってください。
+### リリースアーカイブを使う場合
 
-あるいはリリースアーカイブから導入できます（git checkout不要、
+リリースアーカイブからも導入できます（git checkout不要、
 Windows + Linux / OCaml 5.4.1 で検証済み）。tarballはアーカイブ名から
 `.tar.gz` を除いた同名のディレクトリへ展開されます — 取得した
 アーカイブ名に合わせてください:
@@ -234,7 +232,7 @@ await p; // ProtocolError [cancelled] で reject
 - 統一traceが記録するのはOCaml側のイベントのみ。`traceId`/`requestId`
   はJS側で生成されて受け渡されるが、JS側の出来事そのものは記録されない。
 - Linux backendの初期公開契約: 同時にliveにできるWindowは1つ、初期thread上で作成。
-- macOS arm64はv0.1.0では **Experimental** — リポジトリ内で起動・応答・終了は
+- macOS arm64 は **Experimental** — リポジトリ内で起動・応答・終了は
   確認済みだが、アーカイブ導入と外部アプリ実行は未検証、native close後の
   WebView参照残留も未調査。検証済み公開区分はWindows x86_64とUbuntu。
 - `commands_gen.ts` は `./client.js` をimport — emit clientは同一
