@@ -64,6 +64,27 @@ opam exec -- dune exec examples/typed-hello/bin/main.exe
 
 [ドキュメント一覧](docs/README.ja.md) · [English README](README.md)
 
+## 他のプロジェクトとの違い
+
+- **[owebview](https://ocaml.org/p/owebview)** は、webview ライブラリの OCaml
+  バインディングを提供します。TypedWebView は独自の低レベルバインディング
+  （`typed-webview.raw`）の上に、型付き Command、ライフサイクル管理、
+  非同期実行、キャンセル、タイムアウト、トレースを提供します。
+
+- **[Transom](https://github.com/funwithcthulhu/transom)** も OCaml と TypeScript の
+  コードを生成します。現在の Tauri ベースのテンプレートでは、OCaml を独立した
+  サイドカープロセスとして実行し、標準入出力で通信します。TypedWebView では、
+  WebView ホストと OCaml のアプリケーションロジックが標準で同じプロセスで動きます。
+  分離が必要な処理には外部 Worker を使えます。
+
+- **Electron と Tauri** は、より幅広いエコシステムを持つ成熟したデスクトップ
+  アプリケーションフレームワークです。TypedWebView は OCaml によるデスクトップ
+  アプリ開発に重点を置いています。フロントエンドとバックエンド間の通信を
+  一か所で定義し、両者をまたぐリクエストを追跡できます。
+
+TypedWebView のビルドに Rust や Tauri のツールチェーンは不要です。
+配布したアプリは Node.js がなくても実行できます。
+
 ## プラットフォーム
 
 | プラットフォーム | バックエンド | 状態 |

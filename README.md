@@ -70,6 +70,28 @@ to see the wire shape; don't copy it for real apps.
 
 [Documentation index](docs/README.md) · [Command manifest](docs/commands-manifest.md)
 
+## How it compares
+
+- **[owebview](https://ocaml.org/p/owebview)** provides OCaml bindings to the
+  webview library. TypedWebView includes its own low-level binding
+  (`typed-webview.raw`) and builds on it with typed commands, lifecycle
+  management, asynchronous execution, cancellation, timeouts, and tracing.
+
+- **[Transom](https://github.com/funwithcthulhu/transom)** also generates
+  OCaml and TypeScript code. Its current Tauri-based template runs OCaml as
+  a separate sidecar process that communicates over standard input and output.
+  TypedWebView runs the WebView host and OCaml application logic in the same
+  process by default. You can use external workers for tasks that need
+  process isolation.
+
+- **Electron and Tauri** are mature desktop application frameworks with
+  broader ecosystems. TypedWebView focuses on building desktop apps in OCaml.
+  You define how the frontend and backend communicate in one place and can
+  trace requests across that boundary.
+
+TypedWebView requires no Rust or Tauri toolchain. Apps built with TypedWebView
+can run without Node.js.
+
 ## Platform support
 
 | Platform | Backend   | Status                                  |
